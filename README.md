@@ -4,7 +4,8 @@ This branch preserves Asif's art and the gallery's pricing. The existing main br
 
 ## Run and learn
 - `npm test` runs the API with an isolated SQLite database and in-memory object storage.
-- `npm run build` packages the site for the managed Sites Worker runtime once its hosting manifest is configured.
+- `npm run dev` opens a local-only development server (port 3000 by default), using a synthetic identity and an in-memory database. Data resets when the process stops.
+- `npm run build` packages the site; a missing hosting manifest produces a local-only artifact. Deployment requires the actual managed hosting manifest.
 - `index.html`, `styles.css`, `script.js`: gallery, search, filters, accessible dialog, live price estimate and commission form.
 - `studio.html`, `studio.js`: authenticated requests and administrator status changes.
 - `academy/`: all 200 concepts, 20 chapters, each with a concrete project-related task, memory game, nine interactive workshops.
