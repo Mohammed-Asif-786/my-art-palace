@@ -24,7 +24,7 @@ D1 remains the default. The optional backend retains managed Sites sign-in and p
 
 1. Use a dedicated development project with Data API enabled. Apply the SQL in supabase/migrations once. Never run tests/postgres.sql in a hosted project.
 2. Before changing providers, pause writes and reconcile existing D1 rows in users, orders, events and progress, preserving trusted IDs and R2 keys. Convert timestamps to UTC, recalled to boolean and advance the event identity after importing explicit IDs. Check row counts and roles. For a fresh database, assign the verified owner's Sites ID the admin role through a trusted SQL session.
-3. Configure SUPABASE_URL and SUPABASE_SECRET_KEY (server-only sb_secret_ key) in the hosting environment. Set DATABASE_PROVIDER=supabase only after preparing data and access. Missing configuration fails closed. No key belongs in browser code, chat or Git.
+3. Configure SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and a server-only random 256-bit PALACE_WORKER_TOKEN. Store only its SHA-256 fingerprint in palace.worker_access. Configure the token as a secret in the hosting environment. Set DATABASE_PROVIDER=supabase only after preparing data and access. Missing configuration fails closed. No key belongs in browser code, chat or Git.
 4. Confirm account role, order visibility, history and progress. A failed upload confirmation can leave an orphan image. Reconcile against photo_key before cleanup. Before rollback, reconcile new writes back into D1. Setting DATABASE_PROVIDER=d1 changes routing only and does not synchronize data.
 
 Practice in the Supabase SQL editor with a read-only query that returns no contact information.

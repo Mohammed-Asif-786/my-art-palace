@@ -9,11 +9,11 @@ function phone(s){let d=String(s).replace(/\D/g,'');if(d.length===12&&d.startsWi
 // Server-only RPC adapter. A failed Supabase request must never switch stores.
 function palaceClient(env, id) {
  const url = new URL(env.SUPABASE_URL);
- if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url.origin) || !env.SUPABASE_SECRET_KEY?.startsWith('sb_secret_')) throw Error('Invalid Supabase configuration');
+ if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url.origin) || !env.PALACE_WORKER_TOKEN || !env.SUPABASE_PUBLISHABLE_KEY) throw Error('Invalid Supabase configuration');
  return async (op, payload={})=>{
-  const response = await fetch(url.origin+'/rest/v1/rpc/palace_operation',{
+  const response = await fetch(url.origin+'/rest/v1/rpc/palace_worker',{
    method:'POST', redirect:'error', signal:AbortSignal.timeout(15000),
-   headers:{'Content-Type':'application/json',apikey:env.SUPABASE_SECRET_KEY},
+   headers:{'Content-Type':'application/json',apikey:env.SUPABASE_PUBLISHABLE_KEY,'x-palace-worker':env.PALACE_WORKER_TOKEN},
    body:JSON.stringify({actor_id:id,op,payload})
   });
   if(!response.ok) throw Error('Database operation failed');
@@ -24,8 +24,8 @@ export async function api(req,env){
  try {
  const url=new URL(req.url),p=url.pathname,method=req.method,id=req.headers.get('oai-authenticated-user-id');
  const provider=env.DATABASE_PROVIDER||'d1';
- const ready=Boolean(env.BUCKET&&(provider==='d1'?env.DB:provider==='supabase'&&env.SUPABASE_URL&&env.SUPABASE_SECRET_KEY));
- if(p==='/api/health'&&method==='GET')return json({ok:true,storage:ready,provider});
+ const ready=Boolean(env.BUCKET&&(provider==='d1'?env.DB:provider==='supabase'&&env.SUPABASE_URL&&env.SUPABASE_PUBLISHABLE_KEY&&env.PALACE_WORKER_TOKEN));
+ if(p==='/api/health'&&method==='GET'){const ok=ready&&(provider==='d1'||(await palaceClient(env,'health')('health'))?.ok===true);return json({ok,storage:ready,provider},ok?200:503)}
  if(!id)return fail('Sign in to continue.',401);
  if(!ready)return fail('Studio storage is not configured.',503);
  if(!['GET','HEAD'].includes(method)&&req.headers.get('origin')!==url.origin)return fail('Cross-origin changes are not allowed.',403);
