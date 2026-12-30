@@ -1,0 +1,27 @@
+# Art Palace owner guide
+
+## Safe first launch
+
+The new customer storefront and admin studio are at https://art-palace-studio-6j4.olivetrout4096.chatgpt.site/business/ (private owner preview). The GitHub branch `art-palace-academy` is the candidate; keep the existing main deployment until the checklist below passes. The private Sites account and existing Academy are preserved. The public Vercel candidate serves only the new static app, not the legacy trusted-host API.
+
+1. In Supabase Authentication → URL Configuration, add the exact private preview callback above and the exact eventual production callback ending in `/business/`. Set Site URL to the final public URL when ready. Avoid permissive wildcard redirects.
+2. In Authentication → SMTP Settings, configure a real transactional email provider and verified sender domain (SPF, DKIM, DMARC). Supabase's default mail service is restricted and is not suitable for customer email. Keep email confirmation on, set a strong password policy (prefer 12+ characters), review signup rate limiting and enable CAPTCHA with compatible frontend wiring if needed. Do not put SMTP passwords or service role keys in GitHub or frontend code.
+3. While signed into the private preview as the existing owner, register using the same verified email address as your owner Sites account. Verify the email in the same browser where signup started. Sign in and choose **Link my existing owner account** before ever creating a customer order with it. The server checks both authenticated identities and matches the verified emails; no self-selected roles. Set up the TOTP authenticator and verify it. Store the authenticator backup securely.
+4. In Admin studio → Orders, for each old order select **Copy legacy reference to Supabase**. Originals stay in legacy storage. If upload already succeeded but marking failed, use the mark-copy retry action. Check each migrated image. Existing Sites customer identities are not automatically linked to new Supabase customer logins; reconcile old customers after identity verification, never by email supplied in an order form alone.
+5. Test a separate customer email: signup, email confirmation, password reset, order with a non-sensitive JPEG, upload and retry, price calculation, account and history. Confirm a second customer cannot open the first customer's order or reference, sign out, and verify that the owner needs authenticator verification again. Test on phone and desktop. No actual gateway payments are processed.
+6. Review Supabase Security Advisor and logs; verify email delivery and auth/storage quotas. Run `npm test` and `npm run build` and perform real browser acceptance testing. Execute the provided SQL integration test only as an authorized database operator (it rolls back all fixtures); do not run the migration twice. Keep the public launch blocked until actual email, owner enrollment, cross-account and photo tests pass.
+7. Review terms, privacy, photo consent, the cancellation/refund policy, receipts and applicable Indian business/tax requirements with appropriate professional support. Then merge reviewed branch to main, deploy Vercel using the included build/output settings, check production callback and HTTPS. Do not expose the private legacy Worker API to the public internet. Keep private owner preview for old records and Academy.
+
+## Daily business workflow
+
+- Customer: browse, choose size/faces, sign in, upload private photo, submit; track quote and status.
+- Admin: verify MFA; review new commissions, set quote and target date, confirm order, record verified bank/UPI payments, mark completed when delivered. Record refunds only when actually returned. Payment/expense entries record cash movement; they do not initiate transfers. Do not request card details or ask for OTPs.
+- Update size prices in Prices; existing quotes are preserved. Use Artwork for consented final artwork only. Hidden artwork disappears from gallery but public storage URLs remain public; remove the underlying object or repository asset through an approved separate action if consent is withdrawn.
+- Finance is recorded cash flow, not statutory accounting profit. Reconcile the ledger with actual statements, track art supplies and delivery costs, and calculate your time and margins. Keep receipting/tax records separately.
+- Add a hosted payment gateway only after merchant onboarding. Verify payment signatures and idempotency server-side; never trust frontend payment success claims.
+
+## Maintenance
+
+Review new account and order activity daily, review provider logs/errors and storage usage weekly, test restore and update dependencies monthly. Supabase database backups and object backups are separate; confirm plan coverage and maintain encrypted, access-controlled copies of both. Test restores away from production. Remove reference photos and account data according to your documented retention/deletion policy; do not publicly expose or email private photos. Rotate credentials when staff change or a leak is suspected. Enforce MFA and restrict project admin access.
+
+Work on a feature branch, review migration SQL, test in staging, back up before additive migrations, and deploy only after checks. Keep the previous build available for rollback; database migrations may need a separately reviewed forward fix. Token expiry, SMTP, storage limit and monitoring should be periodically rechecked. Security is an ongoing process, not a guarantee.

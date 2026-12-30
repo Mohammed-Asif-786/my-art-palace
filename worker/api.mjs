@@ -36,6 +36,17 @@ export async function api(req,env){
  if(!rpc)await run("INSERT INTO users(id,role) SELECT ?,CASE WHEN EXISTS(SELECT 1 FROM users WHERE role='admin') THEN 'customer' ELSE 'admin' END WHERE 1 ON CONFLICT(id) DO NOTHING",id).run();
  const {role}=rpc?await rpc('account'):await run('SELECT role FROM users WHERE id=?',id).first();
  const admin=role==='admin';
+ if(p==='/api/business/link'&&method==='POST'){
+  if(!rpc||!admin)return fail('Existing studio owner permission required.',403);
+  const bearer=req.headers.get('authorization'),email=req.headers.get('oai-authenticated-user-email');
+  if(!email||!bearer?.startsWith('Bearer '))return fail('Verified account required.',401);
+  const res=await fetch(new URL('/auth/v1/user',env.SUPABASE_URL),{headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:bearer},redirect:'error',signal:AbortSignal.timeout(15000)});
+  if(!res.ok)return fail('Sign in to your new account first.',401);
+  const user=await res.json();
+  if(!user.email_confirmed_at||user.email?.toLowerCase()!==email.toLowerCase()||!user.id)return fail('Use the verified email of the existing studio owner.',403);
+  const linked=await rpc('link_business',{auth_id:user.id,site_email:email});
+  return linked?.ok?json({ok:true}):fail('This owner account could not be linked.',409);
+ }
  if(p==='/api/me'&&method==='GET')return json({role,email:req.headers.get('oai-authenticated-user-email')||'',preview:true});
  if(p==='/api/progress'){
   if(method==='GET'){if(rpc)return json(await rpc('progress'));let a=await run('SELECT concept,recalled FROM progress WHERE owner_id=? ORDER BY concept',id).all();return json(a.results)}
