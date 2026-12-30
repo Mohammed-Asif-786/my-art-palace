@@ -17,3 +17,10 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node --check dist/server/index.js
+  postgres:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -f tests/postgres.sql
